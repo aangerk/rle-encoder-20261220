@@ -13,8 +13,10 @@ https://make.fun/bounty/u-hazel-marten-61-8892-fastest-run-length-encoder-8d64be
 `main.py` reads the single `/input/<id>.in` file (1 to 900,000
 lowercase letters plus a line feed, stripped before encoding) and
 writes the encoding to `/output/<id>.out`. The encoder is a tight
-byte loop appending to a `bytearray`, with count strings for runs up
-to 999 precomputed so the inner loop never formats numbers. Two
+byte loop appending to a `bytearray`, iterating the input in place
+(no slice copy), with count strings for runs up to 999 precomputed
+and fetched via a zero-cost `try` so the common path never formats
+numbers or compares against the table size. Two
 cheap adaptations cover the shapes where a per-byte Python loop is
 wasteful: a single repeated letter is detected with one C-speed
 compare, and when a 4 KiB sample (run boundaries counted via a

@@ -44,18 +44,30 @@ def encode(data):
     out = bytearray()
     append = out.append
     extend = out.extend
-    prev = data[0]
+    # Iterate in place: iter(data) yields ints with no data[1:]
+    # slice copy (up to 900 KB) and no index arithmetic.
+    letters = iter(data)
+    prev = next(letters)
     cnt = 1
-    for letter in data[1:]:
+    for letter in letters:
         if letter == prev:
             cnt += 1
         else:
             append(prev)
-            extend(counts[cnt] if cnt < 1000 else str(cnt).encode())
+            # Zero-cost try (3.11+): the common cnt < 1000 path drops
+            # the per-run comparison; only runs >= 1000 pay for the
+            # exception plus str(cnt), once per such run.
+            try:
+                extend(counts[cnt])
+            except IndexError:
+                extend(str(cnt).encode())
             prev = letter
             cnt = 1
     append(prev)
-    extend(counts[cnt] if cnt < 1000 else str(cnt).encode())
+    try:
+        extend(counts[cnt])
+    except IndexError:
+        extend(str(cnt).encode())
     return bytes(out)
 
 
